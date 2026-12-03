@@ -50,6 +50,7 @@ module.exports = {
   clientOrigins,
   database: {
     host: required('DB_HOST'),
+    port: process.env.DB_PORT ? Number(process.env.DB_PORT) : 3306,
     user: required('DB_USER'),
     password: process.env.DB_PASSWORD,
     database: required('DB_NAME')
