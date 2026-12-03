@@ -16,7 +16,7 @@ function createSession(config, db, suppliedStore) {
     resave: false, saveUninitialized: false,
     // Fixed lifetime, rather than extending the session on every request.
     rolling: false,
-    cookie: { httpOnly: true, sameSite: 'lax', secure: config.production, maxAge: MAX_AGE, path: '/' }
+    cookie: { httpOnly: true, sameSite: config.production ? 'none' : 'lax', secure: config.production, maxAge: MAX_AGE, path: '/' }
   });
   return { middleware, store };
 }
