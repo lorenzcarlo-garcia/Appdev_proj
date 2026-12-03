@@ -4,7 +4,7 @@ const roleNames = {staff:'Staff', secretary:'Secretary', captain:'Captain'};
 // Staff-account events are visible to Super Admin only; references use account numbers.
 const logAccount = (c, actor, action, id, detail) => logActivity(c, actor, {action, entityType:'staff_account', entityId:id, entityRef:`Staff account #${id}`, detail, visibility:'super_admin'});
 const roles = ['staff', 'secretary', 'captain'];
-const fields = 'id, email, role, is_active, last_login_at, created_at, updated_at';
+const fields = "id, email, role, is_active, last_login_at, created_at, updated_at, (SELECT sp.first_name FROM staff_profiles sp WHERE sp.user_id = users.id) AS first_name, (SELECT sp.last_name FROM staff_profiles sp WHERE sp.user_id = users.id) AS last_name";
 class UserError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }

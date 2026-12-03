@@ -112,8 +112,9 @@ export default function StaffAccountsPage() {
     } finally { mutation.current = false; if (mounted.current) setBusy(false); }
   }
   const actions = user => <div className="flex flex-wrap gap-2"><Button variant="secondary" onClick={() => openEditor(user)} disabled={busy}>Edit role</Button><Button variant={user.is_active ? 'ghost' : 'secondary'} disabled={busy} onClick={() => {setAccessError('');setNotice('');setPendingAccess(user);}}>{user.is_active ? 'Deactivate' : 'Reactivate'}</Button></div>;
+  const staffName = user => [user.first_name, user.last_name].filter(Boolean).join(' ') || null;
   const columns = [
-    {key:'email',label:'Email'},
+    {key:'email',label:'Email',render:user => <span>{user.email}{staffName(user) && <span className="block text-sm text-muted">{staffName(user)}</span>}</span>},
     {key:'role',label:'Role',render:user => roleLabel(user.role)},
     {key:'is_active',label:'Access',render:user => <AccessBadge active={Boolean(user.is_active)} />},
     {key:'last_login_at',label:'Last login',render:user => lastLogin(user.last_login_at)},
@@ -131,7 +132,7 @@ export default function StaffAccountsPage() {
         </form>
       </section>
       {loadError ? <ErrorState message={loadError} onRetry={() => reload()} /> : <section className="panel md:overflow-hidden" aria-label="Staff accounts">
-        <DataTable columns={columns} rows={result.users} loading={loading} caption="Staff accounts" emptyTitle="No staff accounts found" renderCard={user => <div className="space-y-4"><div className="flex flex-wrap items-start justify-between gap-3"><h2 className="min-w-0 font-semibold wrap-anywhere">{user.email}</h2><AccessBadge active={Boolean(user.is_active)} /></div><p className="text-sm text-muted">{roleLabel(user.role)}</p><p className="text-xs text-muted">Last login: {lastLogin(user.last_login_at)}</p>{actions(user)}</div>} />
+        <DataTable columns={columns} rows={result.users} loading={loading} caption="Staff accounts" emptyTitle="No staff accounts found" renderCard={user => <div className="space-y-4"><div className="flex flex-wrap items-start justify-between gap-3"><h2 className="min-w-0 font-semibold wrap-anywhere">{user.email}</h2><AccessBadge active={Boolean(user.is_active)} /></div>{staffName(user) && <p className="text-sm font-medium">{staffName(user)}</p>}<p className="text-sm text-muted">{roleLabel(user.role)}</p><p className="text-xs text-muted">Last login: {lastLogin(user.last_login_at)}</p>{actions(user)}</div>} />
         {!loading && <Pagination page={query.page} pageSize={query.page_size} total={result.total} onPageChange={page => reload({page})} />}
       </section>}
       <p className="text-xs leading-5 text-muted">This page manages Staff, Secretary, and Captain accounts. Resident and Super Admin accounts are protected.</p>

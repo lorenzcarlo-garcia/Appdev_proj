@@ -1,7 +1,7 @@
 const express=require('express');
 const {allowRoles}=require('../middleware/auth');
-module.exports=db=>{
-  const router=express.Router();const controller=require('../controllers/reportController')(db);
+module.exports=(db,mailer)=>{
+  const router=express.Router();const controller=require('../controllers/reportController')(db,mailer);
   router.use(allowRoles('resident','staff','secretary','captain','super_admin'));
   router.use((req,res,next)=>{res.set('Cache-Control','no-store');next();});
   router.get('/',controller.list);

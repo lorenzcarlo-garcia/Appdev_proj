@@ -3,7 +3,7 @@ const cors = require('cors');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
 
-function createApp({ config, db, sessionStore, uploadDirectory } = {}) {
+function createApp({ config, db, sessionStore, uploadDirectory, mailer } = {}) {
   config ||= require('./config/env');
   db ||= require('./config/database');
   const { middleware, store } = require('./config/session').createSession(config, db, sessionStore);
@@ -37,7 +37,7 @@ function createApp({ config, db, sessionStore, uploadDirectory } = {}) {
     require('./middleware/csrf').csrfProtection(config.clientOrigins || config.clientOrigin), require('./routes/reportAttachments')(db, uploadDirectory));
 
   app.use('/api/reports', middleware, require('./middleware/auth').authentication(db),
-    require('./middleware/csrf').csrfProtection(config.clientOrigins || config.clientOrigin), require('./routes/reports')(db));
+    require('./middleware/csrf').csrfProtection(config.clientOrigins || config.clientOrigin), require('./routes/reports')(db, mailer));
 
   app.use('/api/blotters', middleware, require('./middleware/auth').authentication(db),
     require('./middleware/csrf').csrfProtection(config.clientOrigins || config.clientOrigin), require('./routes/blotters')(db));
@@ -69,7 +69,8 @@ function createApp({ config, db, sessionStore, uploadDirectory } = {}) {
 
 if (require.main === module) {
   const config = require('./config/env');
-  const app = createApp();
+  const {notificationMailer} = require('./services/notificationMailer');
+  const app = createApp({mailer:notificationMailer(config)});
   app.listen(config.port, () => {
     console.log(`Server running on http://localhost:${config.port}`);
   });

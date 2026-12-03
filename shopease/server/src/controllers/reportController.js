@@ -4,14 +4,24 @@ const {blotterService, BlotterError} = require('../services/blotterService');
 const {dateRange,areaFilter,submittedAtSql,sqlStart,FilterError} = require('../services/dashboardFilters');
 // First submission time; null for drafts. Never substituted with draft creation time.
 const submittedAt = `${submittedAtSql('incident_reports')} AS submitted_at`;
-module.exports = db => {
+module.exports = (db,mailer) => {
   const blotters=blotterService(db);
   const service=reportService(db);
   const run=handler=>async(req,res)=>{try {await handler(req,res);} catch(error) {if(error instanceof ReportError || error instanceof BlotterError || error instanceof FilterError) return res.status(error.status).json({success:false,message:error.message});throw error;}};
   const id=req=>{if(!validId(req.params.id)) throw new ReportError(400,'Invalid report ID');return Number(req.params.id);};
   const empty=body=>{if(body!==undefined && (!body || typeof body!=='object' || Array.isArray(body) || Object.keys(body).length)) throw new ReportError(400,'This operation does not accept report fields');};
   return {
-    status:run(async(req,res)=>res.json({success:true,...await service.changeStatus(id(req),req.user,req.body)})),
+    status:run(async(req,res)=>{
+      const reportId=id(req);
+      const result=await service.changeStatus(reportId,req.user,req.body);
+      res.json({success:true,...result});
+      // Fire-and-forget email to the resident after the response is sent; never blocks or fails the request.
+      if(mailer?.configured){
+        db.execute('SELECT u.email, r.reference_no FROM users u JOIN incident_reports r ON r.user_id = u.id WHERE r.id = ?',[reportId])
+          .then(([rows])=>{if(rows[0]?.email) return mailer.sendStatusUpdate({to:rows[0].email,referenceNo:rows[0].reference_no||String(reportId),status:result.status});})
+          .catch(()=>{});
+      }
+    }),
     area:run(async(req,res)=>res.json({success:true,...await service.assignArea(id(req),req.user,req.body)})),
     convert:run(async(req,res)=>res.status(201).json({success:true,blotter:await blotters.convert(id(req),req.user,req.body)})),
     list:run(async(req,res)=>{

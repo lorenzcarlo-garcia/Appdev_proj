@@ -90,9 +90,10 @@ test('create/edit/verification enforce roles and server-assigned audit fields',a
     assert.equal((await f.request(role,'','POST',details)).status,403);
     assert.equal((await f.request(role,'/2','PUT',details)).status,403);
   }
-  // Staff may verify residents (part of processing new registrants) but not create/edit them.
+  // Staff and Captain may verify residents (part of processing new registrants) but not create/edit them.
   assert.equal((await f.request('staff','/2/verification','PATCH',{is_verified:true})).status,200);
-  for (const role of ['resident','captain']) assert.equal((await f.request(role,'/2/verification','PATCH',{is_verified:true})).status,403);
+  assert.equal((await f.request('captain','/2/verification','PATCH',{is_verified:true})).status,200);
+  assert.equal((await f.request('resident','/2/verification','PATCH',{is_verified:true})).status,403);
   for (const role of ['secretary','super_admin']) {
     const created=await f.request(role,'','POST',{...details,first_name:'  Test  '});
     assert.equal(created.status,201);
