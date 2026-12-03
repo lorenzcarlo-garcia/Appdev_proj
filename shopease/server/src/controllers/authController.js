@@ -1,6 +1,8 @@
 const {credentialTag}=require('../services/sessionCredentials');
 const { hashPassword, verifyPassword, validPassword } = require('../services/password');
 const { newToken } = require('../middleware/csrf');
+const { logActivity } = require('../services/activityLog');
+const { resolvePurok } = require('../services/purok');
 const { COOKIE_NAME } = require('../config/session');
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const normalizeEmail = value => typeof value === 'string' ? value.trim().toLowerCase() : '';
@@ -20,16 +22,17 @@ function controllers(db, config) {
     },
     register: async (req, res) => {
       const body = req.body || {};
-      const allowed = ['email','password','first_name','middle_name','last_name','birth_date','contact_no','address'];
+      const allowed = ['email','password','first_name','middle_name','last_name','birth_date','contact_no','address','purok_id'];
       const email = normalizeEmail(body.email);
       if (Object.keys(body).some(key => !allowed.includes(key))) {
         return res.status(400).json({ success: false, message: 'Unexpected registration field' });
       }
       if (!validEmail(email) || !validPassword(body.password) || !text(body.first_name,80) ||
           !text(body.last_name,80) || !text(body.address,255) ||
+          !Number.isInteger(body.purok_id) || body.purok_id < 1 || body.purok_id > 4294967295 ||
           (body.middle_name != null && (typeof body.middle_name !== 'string' || body.middle_name.length > 80)) ||
           (body.contact_no != null && (typeof body.contact_no !== 'string' || body.contact_no.length > 20))) {
-        return res.status(400).json({ success: false, message: 'Valid email, password (12-128 characters), first name, last name, and address are required' });
+        return res.status(400).json({ success: false, message: 'Valid email, password (12-128 characters), first name, last name, house/street address and purok are required' });
       }
       let birthDate = body.birth_date || null;
       if (birthDate) {
@@ -42,15 +45,20 @@ function controllers(db, config) {
       const connection = await db.getConnection();
       try {
         await connection.beginTransaction();
+        if (!await resolvePurok(connection, body.purok_id)) {
+          await connection.rollback();
+          return res.status(400).json({ success: false, message: 'Choose an existing active purok' });
+        }
         const [resident] = await connection.execute(
-          'INSERT INTO residents (first_name, middle_name, last_name, birth_date, contact_no, address, is_verified) VALUES (?, ?, ?, ?, ?, ?, ?)',
-          [body.first_name.trim(), body.middle_name?.trim() || null, body.last_name.trim(), birthDate, body.contact_no?.trim() || null, body.address.trim(), 0]
+          'INSERT INTO residents (first_name, middle_name, last_name, birth_date, contact_no, address, purok_id, is_verified) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          [body.first_name.trim(), body.middle_name?.trim() || null, body.last_name.trim(), birthDate, body.contact_no?.trim() || null, body.address.trim(), body.purok_id, 0]
         );
         const [user] = await connection.execute(
           'INSERT INTO users (resident_id, email, password_hash, role) VALUES (?, ?, ?, ?)',
           [resident.insertId, email, hash, 'resident']
         );
         await connection.execute('UPDATE residents SET created_by = ? WHERE id = ?', [user.insertId, resident.insertId]);
+        await logActivity(connection, { id: user.insertId, role: 'resident' }, { action: 'resident.registered', entityType: 'resident', entityId: resident.insertId, entityRef: `Resident #${resident.insertId}`, detail: 'New self-registration awaiting verification' });
         await connection.commit();
         res.status(201).json({ success: true, message: 'Registration successful. Please log in.' });
       } catch (error) {

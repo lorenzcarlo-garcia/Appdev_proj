@@ -22,6 +22,9 @@ function createApp({ config, db, sessionStore, uploadDirectory } = {}) {
     }
   });
 
+  // Public, unauthenticated lookups (no session or CSRF needed for reads).
+  app.use('/api/public', require('./routes/public')(db));
+
   // Protected resources share the same session store.
   app.use('/api/auth', middleware, require('./routes/auth')(db, config));
   app.use('/api/categories', middleware, require('./middleware/auth').authentication(db),

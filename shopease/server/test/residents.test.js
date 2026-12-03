@@ -6,7 +6,7 @@ const { createHmac, randomBytes } = require('node:crypto');
 const { createApp } = require('../src/server');
 const roles = ['resident','staff','secretary','captain','super_admin'];
 const config = { clientOrigin:'http://localhost:5173', sessionSecret:'synthetic-resident-test-secret-over-32-bytes', production:false };
-const details = { first_name:'Test', last_name:'Resident', address:'Fictional address' };
+const details = { first_name:'Test', last_name:'Resident', address:'Fictional address', purok_id:1 };
 async function fixture(t) {
   const state = {
     residents:[{id:1,...details,is_verified:0,verified_by:null,verified_at:null},{id:2,...details,is_verified:0,verified_by:null,verified_at:null}],
@@ -14,7 +14,7 @@ async function fixture(t) {
   };
   async function execute(sql,args) {
     state.calls.push({sql,args});
-  if(sql.startsWith('INSERT INTO activity_log')){(state.activity||=[]).push(args);return [{insertId:state.activity.length}];}if(sql.includes('FROM report_areas'))return [[]];
+  if(sql.startsWith('INSERT INTO activity_log')){(state.activity||=[]).push(args);return [{insertId:state.activity.length}];}if(sql.startsWith('SELECT id, name, is_active FROM report_areas'))return [(state.missingPuroks||[]).includes(args[0])?[]:[{id:args[0],name:'Purok '+args[0],is_active:(state.inactivePuroks||[]).includes(args[0])?0:1}]];
     if (sql.startsWith('SELECT id, email')) return [state.active ? [{id:args[0],password_hash:'synthetic-resource-hash',email:'synthetic@example.com',role:roles[args[0]-1],is_active:1,resident_id:null}] : []];
     if (sql.startsWith('SELECT id FROM users')) return [state.linked.includes(args[0]) ? [{id:1}] : []];
     if (sql.startsWith('SELECT COUNT')) return [[{total:state.residents.length}]];
@@ -24,14 +24,14 @@ async function fixture(t) {
     }
     if (sql.startsWith('INSERT')) {
       const id=Math.max(0,...state.residents.map(row=>row.id))+1;
-      const [first_name,middle_name,last_name,birth_date,contact_no,address,created_by]=args;
-      state.residents.push({id,first_name,middle_name,last_name,birth_date,contact_no,address,created_by,is_verified:0});
+      const [first_name,middle_name,last_name,birth_date,contact_no,address,purok_id,created_by]=args;
+      state.residents.push({id,first_name,middle_name,last_name,birth_date,contact_no,address,purok_id,created_by,is_verified:0});
       return [{insertId:id}];
     }
     if (sql.startsWith('UPDATE residents SET first_name')) {
-      const row=state.residents.find(item=>item.id===args[6]);
+      const row=state.residents.find(item=>item.id===args.at(-1));
       if (!row) return [{affectedRows:0}];
-      [row.first_name,row.middle_name,row.last_name,row.birth_date,row.contact_no,row.address]=args;
+      [row.first_name,row.middle_name,row.last_name,row.birth_date,row.contact_no,row.address,row.purok_id]=args;
       return [{affectedRows:1}];
     }
     if (sql.startsWith('UPDATE residents SET is_verified')) {
@@ -89,8 +89,10 @@ test('create/edit/verification enforce roles and server-assigned audit fields',a
   for (const role of ['resident','staff','captain']) {
     assert.equal((await f.request(role,'','POST',details)).status,403);
     assert.equal((await f.request(role,'/2','PUT',details)).status,403);
-    assert.equal((await f.request(role,'/2/verification','PATCH',{is_verified:true})).status,403);
   }
+  // Staff may verify residents (part of processing new registrants) but not create/edit them.
+  assert.equal((await f.request('staff','/2/verification','PATCH',{is_verified:true})).status,200);
+  for (const role of ['resident','captain']) assert.equal((await f.request(role,'/2/verification','PATCH',{is_verified:true})).status,403);
   for (const role of ['secretary','super_admin']) {
     const created=await f.request(role,'','POST',{...details,first_name:'  Test  '});
     assert.equal(created.status,201);
@@ -121,7 +123,7 @@ test('required fields, optional types, dates, IDs, and pagination are validated'
   const result=await f.request('staff','?search='+encodeURIComponent("%' OR 1=1 --")+'&page_size=1');
   assert.equal(result.status,200);
   assert.equal(result.data.residents.length,1);
-  const query=f.state.calls.slice(sqlBefore).find(item=>item.sql.startsWith('SELECT COUNT'));
+  const query=f.state.calls.slice(sqlBefore).find(item=>item.sql.startsWith('SELECT COUNT') && item.args.length);
   assert(!query.sql.includes('OR 1=1'));
   assert(query.args[0].includes('!%'));
 });
@@ -169,4 +171,21 @@ test('linked accounts block deletion; row locks and foreign-key errors protect t
   assert.equal(f.state.residents.length,2);
   assert.equal(f.state.releases,f.state.transactions);
   assert.equal((await f.request('super_admin','/999','DELETE',{confirm:true})).status,404);
+});
+
+test('resident records require an existing active purok',async t=>{
+  const f=await fixture(t);
+  const {purok_id,...noPurok}=details;
+  assert.equal((await f.request('secretary','','POST',noPurok)).status,400);
+  f.state.missingPuroks=[9];
+  assert.equal((await f.request('secretary','','POST',{...details,purok_id:9})).status,400);
+  f.state.inactivePuroks=[7];
+  assert.equal((await f.request('secretary','','POST',{...details,purok_id:7})).status,400);
+  const ok=await f.request('secretary','','POST',{...details,purok_id:2});
+  assert.equal(ok.status,201);
+  assert.equal(f.state.residents.find(r=>r.id===ok.data.resident.id).purok_id,2);
+  // Editing an existing resident may keep a purok that was later deactivated, but not switch to a new inactive one.
+  const row=f.state.residents[0];row.purok_id=7;
+  const token=(await f.request('staff','/'+row.id)).data.resident.edit_token;
+  assert.equal((await f.request('secretary','/'+row.id,'PUT',{...details,purok_id:7,expected_token:token})).status,200);
 });

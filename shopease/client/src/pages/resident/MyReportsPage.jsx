@@ -4,6 +4,7 @@ import {listReports} from '../../services/reports';
 import {listCategories} from '../../services/categories';
 import {formatDate} from '../../utils/dates';
 import PageHeader from '../../components/ui/PageHeader';
+import VerificationNotice from '../../components/residents/VerificationNotice';
 import Button from '../../components/ui/Button';
 import DataTable from '../../components/ui/DataTable';
 import ErrorState from '../../components/ui/ErrorState';
@@ -69,6 +70,7 @@ export default function MyReportsPage() {
   const emptyTitle = view === 'drafts' ? 'No private drafts' : view === 'cancelled' ? 'No cancelled reports' : 'No reports in this view';
   return <>
     <PageHeader title="My Reports" description="Follow your reports, private drafts, and status updates." action={<Link className="button button-primary" to="/resident/reports/new">Report an incident</Link>} />
+    <VerificationNotice className="mb-5"/>
     <div className="space-y-5">
       <section className="panel space-y-5 p-4 sm:p-5" aria-label="Report filters">
         <FilterSelect label="Records to show" value={view} onChange={event => update({view:event.target.value,page:1,status:'all'})} options={views} />

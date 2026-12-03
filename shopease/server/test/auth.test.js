@@ -25,9 +25,10 @@ function fakeDatabase() {
       rollback: async () => { db.rollbackCount++; db.users = before.users; db.residents = before.residents; },
       release: () => {},
       execute: async (sql, args) => {
+        if (sql.startsWith('SELECT id, name, is_active FROM report_areas')) return [[{ id: args[0], name: 'Purok ' + args[0], is_active: 1 }]];
         if (sql.startsWith('INSERT INTO residents')) {
           const id = db.residents.length + 1;
-          db.residents.push({ id, is_verified: args[6] });
+          db.residents.push({ id, purok_id: args[6], is_verified: args[7] });
           return [{ insertId: id }];
         }
         if (sql.startsWith('INSERT INTO users')) {
@@ -38,6 +39,7 @@ function fakeDatabase() {
           return [{ insertId: id }];
         }
         if (sql.startsWith('UPDATE residents SET created_by')) return [{ affectedRows: 1 }];
+        if (sql.startsWith('INSERT INTO activity_log')) return [{ insertId: 1 }];
         throw new Error('Unexpected transaction SQL: ' + sql);
       }
     };
@@ -68,7 +70,7 @@ async function fixture(t, overrides = {}) {
   }
   return { db, store, request, get cookie() { return cookie; } };
 }
-const registration = { email: 'Resident@Example.com', password, first_name: 'Test', last_name: 'Resident', address: 'Test address' };
+const registration = { email: 'Resident@Example.com', password, first_name: 'Test', last_name: 'Resident', address: 'Test address', purok_id: 1 };
 
 test('password hashes use different salts and reject incorrect or malformed credentials', async () => {
   const first = await hashPassword(password);

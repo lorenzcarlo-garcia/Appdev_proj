@@ -74,7 +74,13 @@ function reportService(db) {
   function editable(row) {
     if(row.cancelled_at || (row.submission_stage!=='Draft' && row.status!=='Submitted')) fail(409,'This report can no longer be edited');
   }
+  async function verifiedResident(connection,userId){
+    // Unverified residents may draft and attach photos, but not submit an official report.
+    const [rows]=await connection.execute('SELECT res.is_verified FROM residents res JOIN users u ON u.resident_id = res.id WHERE u.id = ? FOR SHARE',[userId]);
+    if(!rows.length || !rows[0].is_verified) fail(403,'Your barangay must verify your resident details before you can submit a report. This usually takes 1-3 days. You can keep this as a draft, and for urgent concerns please contact the barangay hall.');
+  }
   async function finalize(connection,id,userId,data) {
+    await verifiedResident(connection,userId);
     await category(connection,data.category_id,true);
     await area(connection,data.area_id,true);
     // Serializes submissions by the same resident; allocation rolls back on failure.

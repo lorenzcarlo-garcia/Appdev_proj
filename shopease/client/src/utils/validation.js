@@ -24,6 +24,7 @@ export function validateRegistration(form) {
     if (required && !value) errors[key] = `${label} is required.`;
     else if (form[key].length > max) errors[key] = `${label} must be ${max} characters or fewer.`;
   }
+  if (!form.purok_id) errors.purok_id = 'Choose your purok.';
   if (form.confirm_password !== form.password || !form.confirm_password) errors.confirm_password = 'Passwords must match.';
   if (form.birth_date) {
     const date = /^\d{4}-\d{2}-\d{2}$/.test(form.birth_date) ? new Date(form.birth_date + 'T00:00:00Z') : new Date(NaN);
@@ -36,7 +37,7 @@ export function registrationPayload(form) {
     email: form.email.trim().toLowerCase(), password: form.password,
     first_name: form.first_name.trim(), middle_name: form.middle_name.trim() || null,
     last_name: form.last_name.trim(), birth_date: form.birth_date || null,
-    contact_no: form.contact_no.trim() || null, address: form.address.trim(),
+    contact_no: form.contact_no.trim() || null, address: form.address.trim(), purok_id: form.purok_id ? Number(form.purok_id) : null,
   };
 }
 export function authErrorMessage(error, fallback) {

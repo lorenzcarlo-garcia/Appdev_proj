@@ -7,6 +7,8 @@ import {createDraft, createReport, getReport, saveReport, submitDraft} from '../
 import {listCategories} from '../../services/categories';
 import {listAreas} from '../../services/areas';
 import {nowInManila, reportPayload, validateReport} from '../../utils/validation';
+import useVerification from '../../hooks/useVerification';
+import VerificationNotice from '../../components/residents/VerificationNotice';
 import PageHeader from '../../components/ui/PageHeader';
 import FormField from '../../components/ui/FormField';
 import Button from '../../components/ui/Button';
@@ -21,6 +23,9 @@ function message(error, fallback) {
 }
 function ReportEditor({id}) {
   const editing = Boolean(id);
+  // Unverified residents may draft but not submit; editing an existing submitted report is allowed.
+  // Live status, so a just-verified resident can submit without reloading.
+  const unverified = useVerification() === false;
   const validId = !editing || (/^[1-9]\d*$/.test(id) && Number(id) <= 4294967295);
   const navigate = useNavigate();
   const location = useLocation();
@@ -83,6 +88,7 @@ function ReportEditor({id}) {
     if (writing.current || photosBlocked || uncertain || !editable) return;
     const intent = event.nativeEvent.submitter?.value || (draft ? 'draft' : 'save');
     const submit = !draft || intent === 'submit';
+    if (submit && draft && unverified) { setError('Your barangay must verify your resident details before you can submit a report. You can still save this as a draft.'); return; }
     const nextErrors = validateReport(form,{submit,activeCategoryIds:loaded.categories.map(category => category.id),...areaRules(submit && draft)});
     setErrors(nextErrors); setError(''); setNotice(''); setConflict(false);
     if (Object.keys(nextErrors).length) { formRef.current.elements.namedItem(Object.keys(nextErrors)[0])?.focus(); return; }
@@ -133,6 +139,7 @@ function ReportEditor({id}) {
   return <>
     <PageHeader title={editing ? draft ? 'Continue draft' : 'Edit report' : 'Report an incident'} description={draft ? 'Save an incomplete private draft, or submit a complete report to your barangay.' : 'Update your report while it is still Submitted.'} action={back} />
     <div className="mx-auto max-w-3xl space-y-5">
+      {draft && <VerificationNotice/>}
       {notice && <Alert variant="success">{notice}</Alert>}
       {error && <Alert variant="error">{error}</Alert>}
       {uncertain && <Link className="button button-secondary" to={recoveryId ? `/resident/reports/${recoveryId}` : "/resident/reports?view=all"}>{recoveryId ? "Open saved report" : "Check My Reports before saving again"}</Link>}
@@ -149,7 +156,7 @@ function ReportEditor({id}) {
           {showArea && <FormField id="report-area" label="Area or purok" hint="The barangay area where the concern is. Use Location above for the street or landmark." error={errors.area_id} required={areaRequired}><select name="area_id" value={form.area_id} onChange={change} disabled={busy || uncertain}><option value="">{areaRequired ? 'Choose an area' : 'Not specified'}</option>{unavailableArea && <option value={form.area_id}>No longer listed (#{form.area_id})</option>}{loaded.areas.map(area => <option key={area.id} value={area.id}>{area.name}</option>)}</select></FormField>}
           <FormField id="report-incident-date" label="Date and time of the concern" hint="When did the concern happen, or when did you notice it?" error={errors.incident_date} required><input type="datetime-local" name="incident_date" step={1} min="1000-01-01T00:00" max={nowInManila()} value={form.incident_date} onChange={change} disabled={busy || uncertain} /></FormField>
           {editing ? <PhotoAttachments reportId={id} editable disabled={busy || uncertain} onBlocked={setPhotosBlocked}/> : <PendingPhotoPicker files={pendingPhotos} onChange={setPendingPhotos} disabled={busy || uncertain}/>}
-          <div className="flex flex-col gap-3 border-t border-line pt-5 sm:flex-row sm:justify-end">{draft && <Button type="submit" name="intent" value="draft" variant="secondary" disabled={busy || uncertain || photosBlocked}>Save Draft</Button>}<Button type="submit" name="intent" value={draft ? 'submit' : 'save'} busy={busy} disabled={uncertain || photosBlocked || (!draft && !loaded.categories.length)}>{draft ? 'Submit Report' : 'Save changes'}</Button></div>
+          <div className="flex flex-col gap-3 border-t border-line pt-5 sm:flex-row sm:justify-end">{draft && <Button type="submit" name="intent" value="draft" variant="secondary" disabled={busy || uncertain || photosBlocked}>Save Draft</Button>}<Button type="submit" name="intent" value={draft ? 'submit' : 'save'} busy={busy} disabled={uncertain || photosBlocked || (draft && unverified) || (!draft && !loaded.categories.length)}>{draft ? 'Submit Report' : 'Save changes'}</Button></div>
         </form>
       </section>
     </div>

@@ -19,6 +19,7 @@ function staffProfileService(db){
     const {expected_token,...details}=body;
     const data=validate(details);
     if(!data)throw new StaffProfileError(400,'Enter a first name, last name and address, and valid optional contact number and birth date. Account fields cannot be changed here.');
+    delete data.purok_id; // Puroks belong to resident records, not staff personal profiles.
     if(typeof expected_token!=='string')throw new StaffProfileError(400,'Reload your profile before saving.');
     const c=await db.getConnection();let begun=false;
     try{

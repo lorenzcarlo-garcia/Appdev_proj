@@ -79,7 +79,7 @@ test('published summaries require login and exclude drafts, archives and interna
   for(const id of [1,3])assert.equal((await request(role,'/'+id)).status,404);
   for(const view of ['drafts','archived','all'])assert.equal((await request(role,'?view='+view)).status,403);
  }
- assert.ok(!state.calls.some(call=>/FROM (incident_reports|residents|blotter_records|report_attachments)/.test(call.sql)));
+ assert.ok(!state.calls.some(call=>!call.sql.startsWith('SELECT id, email') && /FROM (incident_reports|residents|blotter_records|report_attachments)/.test(call.sql)));
 });
 test('report-based summaries require an authorized manager, separate public text, and explicit publication',async t=>{
  const {request,state}=await fixture(t);

@@ -4,3 +4,8 @@ export async function listAreas(signal) {
   const {data} = await api.get('/areas', {signal});
   return data.areas;
 }
+// Active puroks for the registration form, before sign-in.
+export async function listPublicPuroks(signal) {
+  const {data} = await api.get('/public/puroks', {signal});
+  return data.puroks;
+}

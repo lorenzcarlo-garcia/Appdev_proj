@@ -10,7 +10,7 @@ module.exports = db => {
   router.get('/:id',controller.detail);
   router.post('/',allowRoles('secretary','super_admin'),controller.create);
   router.put('/:id',allowRoles('secretary','super_admin'),controller.update);
-  router.patch('/:id/verification',allowRoles('secretary','super_admin'),controller.verification);
+  router.patch('/:id/verification',allowRoles('staff','secretary','super_admin'),controller.verification);
   router.delete('/:id',allowRoles('super_admin'),controller.remove);
   return router;
 };

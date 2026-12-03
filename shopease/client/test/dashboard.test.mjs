@@ -117,3 +117,30 @@ test('PDF download errors show the server message, read from the blob body',asyn
   assert.match(await downloadErrorMessage({response:{status:403,data:new Blob(['nope'])}}),/Secretary, Captain or Super Admin/);
   assert.match(await downloadErrorMessage({}),/could not be created/);
 });
+test('verification notice shows only for an unverified resident',async()=>{
+  const Notice=(await vite.ssrLoadModule('/src/components/residents/VerificationNotice.jsx')).default;
+  const render=user=>renderToStaticMarkup(createElement(MemoryRouter,null,createElement(AuthContext.Provider,{value:{user}},createElement(Notice))));
+  assert.match(render({role:'resident',is_verified:false}),/waiting for barangay verification/);
+  assert.equal(render({role:'resident',is_verified:true}),'');
+  assert.equal(render({role:'secretary',is_verified:null}),'','personnel never see it');
+  assert.equal(render(null),'');
+});
+test('registration requires a purok and the payload sends it as a number',async()=>{
+  const {validateRegistration,registrationPayload}=await vite.ssrLoadModule('/src/utils/validation.js');
+  const base={email:'a@b.com',password:'x'.repeat(12),confirm_password:'x'.repeat(12),first_name:'A',middle_name:'',last_name:'B',birth_date:'',contact_no:'',address:'123 St',purok_id:''};
+  assert.match(validateRegistration(base).purok_id,/Choose your purok/);
+  assert.equal(validateRegistration({...base,purok_id:'3'}).purok_id,undefined);
+  assert.equal(registrationPayload({...base,purok_id:'3'}).purok_id,3);
+  assert.equal(registrationPayload(base).purok_id,null);
+});
+test('resident fields show house/street, a purok select and the fixed barangay',async()=>{
+  const ResidentFields=(await vite.ssrLoadModule('/src/components/residents/ResidentFields.jsx')).default;
+  const form={first_name:'',middle_name:'',last_name:'',birth_date:'',contact_no:'',address:'',purok_id:'5'};
+  const html=renderToStaticMarkup(createElement(ResidentFields,{form,onChange:()=>{},puroks:[{id:3,name:'Purok 3'},{id:5,name:'Purok 5'}]}));
+  assert.match(html,/House\/Lot\/Block No\. &amp; Street/);
+  assert.match(html,/Barangay Sta\. Ana, Pateros/);
+  assert.match(html,/<option value="5"[^>]*>Purok 5<\/option>/);
+  // A saved purok no longer in the active list still appears so it isn't silently dropped.
+  const gone=renderToStaticMarkup(createElement(ResidentFields,{form:{...form,purok_id:'9'},onChange:()=>{},puroks:[{id:3,name:'Purok 3'}]}));
+  assert.match(gone,/no longer listed/);
+});

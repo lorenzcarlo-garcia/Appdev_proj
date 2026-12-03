@@ -25,7 +25,7 @@ async function fixture(t) {
   }
   async function execute(sql,args) {
     state.calls.push({sql,args});
-  if(sql.includes('FROM residents res JOIN users'))return [[{resident_id:args[0],first_name:'Synthetic',middle_name:null,last_name:'Reporter',contact_no:'09000000000',address:'Synthetic address',is_verified:1}]];if(sql.startsWith('INSERT INTO activity_log')){(state.activity||=[]).push(args);return [{insertId:state.activity.length}];}if(sql.includes('FROM report_areas'))return [(state.areas||[]).filter(row=>sql.includes('WHERE id = ?')?row.id===args[0]:row.is_active===1).slice(0,1)];
+  if(sql.includes('FROM residents res JOIN users'))return [[{resident_id:args[0],first_name:'Synthetic',middle_name:null,last_name:'Reporter',contact_no:'09000000000',address:'Synthetic address',is_verified:state.unverified?0:1}]];if(sql.startsWith('INSERT INTO activity_log')){(state.activity||=[]).push(args);return [{insertId:state.activity.length}];}if(sql.includes('FROM report_areas'))return [(state.areas||[]).filter(row=>sql.includes('WHERE id = ?')?row.id===args[0]:row.is_active===1).slice(0,1)];
   if(sql.startsWith('UPDATE community_updates'))return [{affectedRows:0}];
     if(sql.startsWith('INSERT INTO resident_report_counters')){state.counters[args[0]]=(state.counters[args[0]]||0)+1;return [{affectedRows:1}];}
     if(sql.startsWith('SELECT last_report_no FROM resident_report_counters'))return [[{last_report_no:state.counters[args[0]]}]];
@@ -263,4 +263,24 @@ test('personnel see who filed a submitted report; residents get no reporter bloc
   assert.equal(Object.hasOwn((await f.request(1,'/1')).data.report,'reporter'),false);
   assert.equal((await f.request(2,'/1')).status,404,'other residents still cannot open it');
   assert.equal(f.state.calls.find(call=>call.sql.includes('JOIN users u ON u.resident_id')).args[0],1,'looked up by the report owner, not by client input');
+});
+
+test('unverified residents may draft and edit but cannot submit, by either path',async t=>{
+  const f=await fixture(t);f.state.unverified=true;
+  // Direct submit is refused.
+  const direct=await f.request(1,'','POST',form);
+  assert.equal(direct.status,403);assert.match(direct.data.message,/verify your resident details/);
+  // A draft can still be saved, edited, and kept private.
+  const draft=await f.request(1,'/drafts','POST',form);
+  assert.equal(draft.status,201);
+  assert.equal((await f.request(1,`/${draft.data.report.id}`,'PUT',{...form,title:'Edited while pending'})).status,200);
+  // Submitting that draft is refused, and nothing is numbered or recorded.
+  const submit=await f.request(1,`/${draft.data.report.id}/submit`,'POST',{});
+  assert.equal(submit.status,403);
+  const row=f.state.reports.find(r=>r.id===draft.data.report.id);
+  assert.equal(row.submission_stage,'Draft');assert.equal(row.reference_no,null);
+  assert.ok(!(f.state.activity||[]).some(a=>a[1]==='report.submitted' || a[2]==='report.submitted'),'no submission logged');
+  // Once verified, the same draft submits normally.
+  f.state.unverified=false;
+  assert.equal((await f.request(1,`/${draft.data.report.id}/submit`,'POST',{})).status,200);
 });
