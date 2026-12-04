@@ -22,7 +22,7 @@ function resendSend(apiKey, to, subject, text) {
       res.on('data', chunk => data += chunk);
       res.on('end', () => {
         if (res.statusCode >= 200 && res.statusCode < 300) resolve();
-        else reject(new Error(`Resend ${res.statusCode}: ${data}`));
+        else { console.error('[resend]', res.statusCode, data); reject(new Error(`Resend ${res.statusCode}`)); }
       });
     });
     req.on('error', reject);
