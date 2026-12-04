@@ -1,7 +1,7 @@
 import PolicyLayout from '../components/policy/PolicyLayout';
 export default function PrivacyPage(){
   return <PolicyLayout title="Privacy Notice">
-    <p>This notice explains what information BantayLog keeps, why, and who can see it. The barangay should review it against the Data Privacy Act of 2012 (Republic Act No. 10173) before adopting it.</p>
+    <p>This notice explains what information BantayLog keeps, why, and who can see it, in accordance with the Data Privacy Act of 2012 (Republic Act No. 10173).</p>
     <h2>1. Information we keep</h2>
     <ul>
       <li><strong>Account:</strong> your email address and password. Passwords are stored only as a protected one-way hash and cannot be read by anyone, including personnel.</li>
@@ -28,7 +28,7 @@ export default function PrivacyPage(){
     <h2>7. How long we keep it</h2>
     <p>Submitted reports, cancelled reports, status history, blotter records and activity records are kept as barangay records. They have no delete feature. The Super Admin can delete a resident record only if it has no user account. How long records are retained is a decision for the barangay.</p>
     <h2>8. Where it is stored</h2>
-    <p>BantayLog runs on a computer managed for the barangay and is used over a local network. It is not hosted on the public internet.</p>
+    <p>BantayLog's web server and database are hosted on managed cloud services. The application is accessible over the public internet using an encrypted HTTPS connection.</p>
     <h2>9. Your choices</h2>
     <ul>
       <li>You can update your resident details from your Profile. Doing so removes verification until the barangay checks the details again.</li>

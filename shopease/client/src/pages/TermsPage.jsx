@@ -32,6 +32,6 @@ export default function TermsPage(){
     <h2>6. Community updates</h2>
     <p>Barangay personnel may write a separate public summary of a reported issue so residents can follow its progress. Your report text and photos are not copied automatically. See the Privacy Notice for how summaries are reviewed.</p>
     <h2>7. Changes to these terms</h2>
-    <p>This is a draft. Once the barangay approves a version, its date will be shown at the top of this page.</p>
+    <p>The barangay may update these terms when the system changes. The date at the top of this page shows when they were last revised. Continued use after an update means you accept the revised terms.</p>
   </PolicyLayout>;
 }
