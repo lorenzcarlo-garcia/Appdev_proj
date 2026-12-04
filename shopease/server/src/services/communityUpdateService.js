@@ -34,7 +34,7 @@ function communityUpdateService(db){
     const [sources]=await c.execute('SELECT source_report_id FROM community_updates WHERE id = ?',[Number(id)]);
     // Report operations acquire this lock first, then the linked summary lock.
     if(sources[0]?.source_report_id){
-      const [reports]=await c.execute('SELECT submission_stage, status, cancelled_at FROM incident_reports WHERE id = ? FOR SHARE',[sources[0].source_report_id]);
+      const [reports]=await c.execute('SELECT submission_stage, status, cancelled_at FROM incident_reports WHERE id = ?',[sources[0].source_report_id]);
       if(!reports[0] || reports[0].submission_stage!=='Submitted' || reports[0].cancelled_at)fail(409,'The source report is no longer available for a public update.');
     }
     const [rows]=await c.execute(`SELECT ${managementFields} FROM community_updates WHERE id = ? FOR UPDATE`,[Number(id)]);

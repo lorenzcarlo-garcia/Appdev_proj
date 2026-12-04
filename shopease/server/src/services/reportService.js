@@ -49,7 +49,7 @@ function reportService(db) {
   }
   async function category(connection,id,active) {
     if(id===null) return;
-    const [rows]=await connection.execute('SELECT id, is_active FROM incident_categories WHERE id = ? FOR SHARE',[id]);
+    const [rows]=await connection.execute('SELECT id, is_active FROM incident_categories WHERE id = ?',[id]);
     if(!rows.length || (active && !rows[0].is_active)) fail(400,'Choose an existing active category before submitting');
   }
   // Areas are optional until the barangay has configured at least one active area.
@@ -62,7 +62,7 @@ function reportService(db) {
       }
       return null;
     }
-    const [rows]=await connection.execute('SELECT id, name, is_active FROM report_areas WHERE id = ? FOR SHARE',[id]);
+    const [rows]=await connection.execute('SELECT id, name, is_active FROM report_areas WHERE id = ?',[id]);
     if(!rows.length || (!rows[0].is_active && id!==existing)) fail(400,'Choose an existing active area');
     return rows[0];
   }
@@ -76,7 +76,7 @@ function reportService(db) {
   }
   async function verifiedResident(connection,userId){
     // Unverified residents may draft and attach photos, but not submit an official report.
-    const [rows]=await connection.execute('SELECT res.is_verified FROM residents res JOIN users u ON u.resident_id = res.id WHERE u.id = ? FOR SHARE',[userId]);
+    const [rows]=await connection.execute('SELECT res.is_verified FROM residents res JOIN users u ON u.resident_id = res.id WHERE u.id = ?',[userId]);
     if(!rows.length || !rows[0].is_verified) fail(403,'Your barangay must verify your resident details before you can submit a report. This usually takes 1-3 days. You can keep this as a draft, and for urgent concerns please contact the barangay hall.');
   }
   async function finalize(connection,id,userId,data) {

@@ -48,7 +48,7 @@ function blotterService(db) {
     } finally { connection.release(); }
   }
   async function category(connection, id, existingId) {
-    const [rows] = await connection.execute('SELECT id, is_active FROM incident_categories WHERE id = ? FOR SHARE', [id]);
+    const [rows] = await connection.execute('SELECT id, is_active FROM incident_categories WHERE id = ?', [id]);
     if (!rows.length || (!rows[0].is_active && id !== existingId)) fail(400, 'Choose an existing active category');
   }
   async function locked(connection, id) {
