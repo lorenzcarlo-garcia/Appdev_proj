@@ -74,7 +74,7 @@ export default function MonthPicker({ value, onChange, max }) {
 
   return (
     <div
-      className="inline-block select-none rounded-control border border-rule bg-surface"
+      className="inline-block w-72 select-none rounded-control border border-rule bg-surface"
       onMouseLeave={() => setHovered(null)}
     >
       {/* ── Year navigation ───────────────────────────────────────── */}
@@ -157,9 +157,9 @@ export default function MonthPicker({ value, onChange, max }) {
                 style={{
                   position: 'relative',
                   zIndex: 1,
-                  color: (isStart || isEnd || isSingle) ? '#ffffff'
+                  color: (isStart || isEnd) ? '#ffffff'
                     : isMid ? midColor : undefined,
-                  fontWeight: (isStart || isEnd || isSingle) ? 600 : undefined,
+                  fontWeight: (isStart || isEnd) ? 600 : undefined,
                   opacity: (disabled || tooFar) ? 0.3 : 1,
                   cursor: (disabled || tooFar) ? 'not-allowed' : 'pointer',
                 }}
