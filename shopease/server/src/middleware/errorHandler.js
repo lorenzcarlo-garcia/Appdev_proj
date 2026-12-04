@@ -15,6 +15,6 @@ module.exports = (error, req, res, next) => {
   }
 
   // Do not log request bodies, credentials, or raw database errors.
-  console.error('An internal API error occurred');
+  console.error('An internal API error occurred:', error?.message, error?.stack);
   res.status(500).json({ success: false, message: 'Internal server error' });
 };
