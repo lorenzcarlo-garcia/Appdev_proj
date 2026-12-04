@@ -41,8 +41,8 @@ export default function SummaryReportsPage(){
 
   // ── API params ───────────────────────────────────────────────────
   const params=
-    type==='week'  ? {period:'week',  start:weekRange.start,  end:weekRange.end}  :
-    type==='month' ? {period:'month', start:monthRange.start, end:monthRange.end} :
+    type==='week'  ? {period:'week',  start:weekRange?.start,  end:weekRange?.end}  :
+    type==='month' ? {period:'month', start:monthRange?.start, end:monthRange?.end} :
                      {period:'year',  date:`${year}-01-01`};
 
   // ── Period description ───────────────────────────────────────────
