@@ -38,7 +38,7 @@ function residentController(db) {
       // Count of residents still awaiting verification, for the staff queue indicator.
       const [[pending]] = await db.execute('SELECT COUNT(*) AS total FROM residents WHERE is_verified = 0', []);
       const [counts] = await db.execute(`SELECT COUNT(*) AS total FROM residents ${where}`, params);
-      const [residents] = await db.execute(`SELECT ${fields} FROM residents ${where} ORDER BY last_name, first_name, id LIMIT ? OFFSET ?`, [...params, Number(page_size), (Number(page)-1)*Number(page_size)]);
+      const [residents] = await db.execute(`SELECT ${fields} FROM residents ${where} ORDER BY last_name, first_name, id LIMIT ? OFFSET ?`, [...params, parseInt(page_size,10), (parseInt(page,10)-1)*parseInt(page_size,10)]);
       res.json({ success:true, residents:residents.map(row=>({...row,edit_token:editToken(row,residentKeys)})), page:Number(page), page_size:Number(page_size), total:Number(counts[0].total), pending_verification:Number(pending.total) });
     },
     detail: async (req, res) => {

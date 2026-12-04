@@ -63,7 +63,7 @@ function communityUpdateService(db){
       if(q.trim()){clauses.push("(title LIKE ? ESCAPE '=' OR summary LIKE ? ESCAPE '=' OR location LIKE ? ESCAPE '=')");const pattern='%'+q.trim().replace(/[=%_]/g,'=$&')+'%';params.push(pattern,pattern,pattern);}
       const where=clauses.length?' WHERE '+clauses.join(' AND '):'';
       const [counts]=await db.execute('SELECT COUNT(*) AS total FROM community_updates'+where,params);
-      const [updates]=await db.execute(`SELECT ${managers.includes(user.role)?managementFields:publicFields} FROM community_updates${where} ORDER BY COALESCE(published_at, created_at) DESC, id DESC LIMIT ? OFFSET ?`,[...params,Number(page_size),(Number(page)-1)*Number(page_size)]);
+      const [updates]=await db.execute(`SELECT ${managers.includes(user.role)?managementFields:publicFields} FROM community_updates${where} ORDER BY COALESCE(published_at, created_at) DESC, id DESC LIMIT ? OFFSET ?`,[...params,parseInt(page_size,10),(parseInt(page,10)-1)*parseInt(page_size,10)]);
       return {updates,total:Number(counts[0].total),page:Number(page),page_size:Number(page_size)};
     },
     create:async(user,body)=>{

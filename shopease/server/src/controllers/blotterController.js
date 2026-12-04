@@ -24,7 +24,7 @@ module.exports = db => {
       }
       const where = clauses.length ? ' WHERE ' + clauses.join(' AND ') : '';
       const [counts] = await db.execute('SELECT COUNT(*) AS total FROM blotter_records' + where, params);
-      const [blotters] = await db.execute(`SELECT ${fields} FROM blotter_records${where} ORDER BY incident_date DESC, id DESC LIMIT ? OFFSET ?`, [...params,Number(page_size),(Number(page)-1)*Number(page_size)]);
+      const [blotters] = await db.execute(`SELECT ${fields} FROM blotter_records${where} ORDER BY incident_date DESC, id DESC LIMIT ? OFFSET ?`, [...params,parseInt(page_size,10),(parseInt(page,10)-1)*parseInt(page_size,10)]);
       res.json({success:true,blotters:blotters.map(row=>({...row,edit_token:editToken(row,blotterKeys)})),total:Number(counts[0].total),page:Number(page),page_size:Number(page_size)});
     }),
     detail: run(async (req,res) => {

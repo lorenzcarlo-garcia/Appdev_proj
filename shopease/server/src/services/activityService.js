@@ -28,7 +28,7 @@ function activityService(db){
       if(range){clauses.push('a.created_at >= ? AND a.created_at < ?');params.push(sqlStart(range.start),sqlStart(range.end));}
       const where=clauses.length?' WHERE '+clauses.join(' AND '):'';
       const [[count]]=await db.execute(`SELECT COUNT(*) AS total FROM activity_log a${where}`,params);
-      const [entries]=await db.execute(`SELECT a.id, ${inspect?'a.actor_id, ':''}a.actor_role, a.action, a.entity_type, a.entity_id, a.entity_ref, a.detail, a.created_at FROM activity_log a${where} ORDER BY a.created_at DESC, a.id DESC LIMIT ? OFFSET ?`,[...params,Number(page_size),(Number(page)-1)*Number(page_size)]);
+      const [entries]=await db.execute(`SELECT a.id, ${inspect?'a.actor_id, ':''}a.actor_role, a.action, a.entity_type, a.entity_id, a.entity_ref, a.detail, a.created_at FROM activity_log a${where} ORDER BY a.created_at DESC, a.id DESC LIMIT ? OFFSET ?`,[...params,parseInt(page_size,10),(parseInt(page,10)-1)*parseInt(page_size,10)]);
       return {entries,total:Number(count.total),page:Number(page),page_size:Number(page_size)};
     },
     // Who performed actions: name, email, roles then/now, status and sign-in dates.

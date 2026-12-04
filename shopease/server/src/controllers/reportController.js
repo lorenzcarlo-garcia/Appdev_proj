@@ -54,7 +54,7 @@ module.exports = (db,mailer) => {
       }
       const where=clauses.length?' WHERE '+clauses.join(' AND '):'';
       const [counts]=await db.execute('SELECT COUNT(*) AS total FROM incident_reports'+where,params);
-      const [reports]=await db.execute(`SELECT ${fields}, ${submittedAt} FROM incident_reports${where} ORDER BY COALESCE(submitted_at, created_at) DESC, id DESC LIMIT ? OFFSET ?`,[...params,Number(page_size),(Number(page)-1)*Number(page_size)]);
+      const [reports]=await db.execute(`SELECT ${fields}, ${submittedAt} FROM incident_reports${where} ORDER BY COALESCE(submitted_at, created_at) DESC, id DESC LIMIT ? OFFSET ?`,[...params,parseInt(page_size,10),(parseInt(page,10)-1)*parseInt(page_size,10)]);
       res.json({success:true,reports,total:Number(counts[0].total),page:Number(page),page_size:Number(page_size)});
     }),
     detail:run(async(req,res)=>{
