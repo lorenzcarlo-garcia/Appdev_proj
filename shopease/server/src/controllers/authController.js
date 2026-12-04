@@ -62,8 +62,7 @@ function controllers(db, config) {
         await connection.commit();
         res.status(201).json({ success: true, message: 'Registration successful. Please log in.' });
       } catch (error) {
-        try { await connection.rollback(); } catch (re) { console.error('Rollback failed:', re?.message); }
-        console.error('Registration failed:', error?.message, error?.code, error?.stack);
+        try { await connection.rollback(); } catch {}
         if (error.code === 'ER_DUP_ENTRY') return res.status(409).json({ success: false, message: 'Unable to register with these details' });
         throw error;
       } finally { connection.release(); }
