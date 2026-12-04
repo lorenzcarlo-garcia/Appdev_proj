@@ -1,19 +1,19 @@
 const https = require('node:https');
 
-function brevoSend(apiKey, from, to, subject, text) {
+function resendSend(apiKey, to, subject, text) {
   return new Promise((resolve, reject) => {
     const body = JSON.stringify({
-      sender: {name: 'BantayLog', email: from},
-      to: [{email: to}],
+      from: 'BantayLog <onboarding@resend.dev>',
+      to: [to],
       subject,
-      textContent: text,
+      text,
     });
     const req = https.request({
-      hostname: 'api.brevo.com',
-      path: '/v3/smtp/email',
+      hostname: 'api.resend.com',
+      path: '/emails',
       method: 'POST',
       headers: {
-        'api-key': apiKey,
+        'Authorization': `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
         'Content-Length': Buffer.byteLength(body),
       },
@@ -22,20 +22,19 @@ function brevoSend(apiKey, from, to, subject, text) {
       res.on('data', chunk => data += chunk);
       res.on('end', () => {
         if (res.statusCode >= 200 && res.statusCode < 300) resolve();
-        else reject(new Error(`Brevo ${res.statusCode}: ${data}`));
+        else reject(new Error(`Resend ${res.statusCode}: ${data}`));
       });
     });
     req.on('error', reject);
-    req.setTimeout(20000, () => req.destroy(new Error('Brevo request timed out')));
+    req.setTimeout(20000, () => req.destroy(new Error('Resend request timed out')));
     req.write(body);
     req.end();
   });
 }
 
 function resetMailer(config) {
-  const apiKey = config.brevo?.apiKey || '';
-  const from = config.gmail?.user || '';
-  const configured = apiKey.length > 10 && from.includes('@');
+  const apiKey = config.resend?.apiKey || '';
+  const configured = apiKey.startsWith('re_') && apiKey.length > 10;
   let pending = 0;
   return {
     configured,
@@ -43,7 +42,7 @@ function resetMailer(config) {
       if (!configured || pending >= 20) throw new Error('Reset mail is unavailable');
       pending++;
       try {
-        await brevoSend(apiKey, from, to,
+        await resendSend(apiKey, to,
           'Your BantayLog password reset code',
           `Your BantayLog password reset code is: ${code}\n\nEnter it in the BantayLog app to choose a new password. This code expires after 15 minutes and can be used once. Do not share it with anyone.\n\nIf you did not request this, ignore this email. Your password has not changed.\n\nBantayLog — Barangay Sta. Ana, Pateros`
         );

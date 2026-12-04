@@ -42,8 +42,8 @@ module.exports = {
   gmail: {
     user: process.env.GMAIL_USER?.trim() || '',
   },
-  brevo: {
-    apiKey: process.env.BREVO_API_KEY?.trim() || '',
+  resend: {
+    apiKey: process.env.RESEND_API_KEY?.trim() || '',
   },
   sessionSecret,
   production: process.env.NODE_ENV === 'production',
