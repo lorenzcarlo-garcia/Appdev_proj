@@ -8,6 +8,7 @@ function createApp({ config, db, sessionStore, uploadDirectory, mailer } = {}) {
   db ||= require('./config/database');
   const { middleware, store } = require('./config/session').createSession(config, db, sessionStore);
   const app = express();
+  if (config.production) app.set('trust proxy', 1);
   app.locals.sessionStore = store;
   app.use(cors({ origin: config.clientOrigins || [config.clientOrigin], credentials: true }));
   app.use(express.json());
