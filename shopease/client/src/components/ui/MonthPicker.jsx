@@ -125,8 +125,8 @@ export default function MonthPicker({ value, onChange, max }) {
                 }} />
               )}
 
-              {/* Circle on start and end */}
-              {(isStart || isEnd || isSingle) && (
+              {/* Circle on start and end (isSingle means both isStart and isEnd are true for that cell) */}
+              {(isStart || isEnd) && (
                 <span aria-hidden="true" style={{
                   position: 'absolute',
                   width: 44, height: 34,
@@ -163,7 +163,7 @@ export default function MonthPicker({ value, onChange, max }) {
                   opacity: (disabled || tooFar) ? 0.3 : 1,
                   cursor: (disabled || tooFar) ? 'not-allowed' : 'pointer',
                 }}
-                className="flex h-10 w-full items-center justify-center rounded-lg text-sm transition-colors text-ink hover:bg-canvas"
+                className={`flex h-10 w-full items-center justify-center rounded-lg text-sm transition-colors ${(isStart||isEnd)?'':'text-ink hover:bg-canvas'}`}
               >
                 {name}
               </button>
