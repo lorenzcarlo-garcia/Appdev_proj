@@ -20,7 +20,8 @@ function resetMailer(config){
           subject:'Your BantayLog password reset code',
           text:`Your BantayLog password reset code is: ${code}\n\nEnter it in the BantayLog app to choose a new password. This code expires after 15 minutes and can be used once. Do not share it with anyone.\n\nIf you did not request this, ignore this email. Your password has not changed.\n\nBantayLog — Barangay Sta. Ana, Pateros`,
         });
-      }finally{pending--;}
+      }catch(err){console.error('[mailer]',err.code||err.message);throw err;}
+      finally{pending--;}
     },
     close:()=>transport?.close(),
   };
