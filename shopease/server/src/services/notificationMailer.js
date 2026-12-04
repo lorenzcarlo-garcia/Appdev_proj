@@ -4,7 +4,7 @@ function notificationMailer(config){
   const {user,appPassword}=config.gmail||{};
   const configured=typeof user==='string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(user) && typeof appPassword==='string' && /^[a-zA-Z0-9]{16}$/.test(appPassword);
   const transport=configured?nodemailer.createTransport({
-    host:'smtp.gmail.com',port:465,secure:true,
+    host:'smtp.gmail.com',port:587,secure:false,
     auth:{user,pass:appPassword},
     connectionTimeout:10000,greetingTimeout:10000,socketTimeout:20000,
     pool:true,maxConnections:2,maxMessages:50,
