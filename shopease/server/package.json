@@ -27,7 +27,8 @@
     "mysql2": "^3.24.6",
     "nodemailer": "^10.6.0",
     "pdfkit": "^0.20.2",
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.5",
+    "cloudinary": "^2.5.1"
   },
   "overrides": {
     "express-mysql-session": {
