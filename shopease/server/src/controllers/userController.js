@@ -17,7 +17,8 @@ module.exports = db => {
       if (search.trim()) { clauses.push("email LIKE ? ESCAPE '!'"); params.push('%' + search.trim().replace(/[!%_]/g, value => '!' + value) + '%'); }
       const where = ' WHERE ' + clauses.join(' AND ');
       const [counts] = await db.execute('SELECT COUNT(*) AS total FROM users' + where, params);
-      const [users] = await db.execute(`SELECT ${fields} FROM users${where} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`, [...params,parseInt(page_size,10),(parseInt(page,10)-1)*parseInt(page_size,10)]);
+      const limit=parseInt(page_size,10),offset=(parseInt(page,10)-1)*limit;
+      const [users] = await db.execute(`SELECT ${fields} FROM users${where} ORDER BY created_at DESC, id DESC LIMIT ${limit} OFFSET ${offset}`, params);
       res.json({success:true,users,total:Number(counts[0].total),page:Number(page),page_size:Number(page_size)});
     }),
     create: run(async (req,res) => res.status(201).json({success:true,user:await service.create(req.user,req.body)})),
