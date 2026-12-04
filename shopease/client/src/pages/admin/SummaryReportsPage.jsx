@@ -23,11 +23,11 @@ export default function SummaryReportsPage(){
 
   const [type,setType]=useState('month');
 
-  // Week: custom range of 1–7 days.
-  const [weekRange,setWeekRange]=useState({start:thisMonday,end:addDays(thisMonday,6)});
+  // Week: custom range of 1–7 days. Starts empty — user must click to select.
+  const [weekRange,setWeekRange]=useState(null);
 
-  // Month: custom range of 1–11 months (stored as 'YYYY-MM').
-  const [monthRange,setMonthRange]=useState({start:today.slice(0,7),end:today.slice(0,7)});
+  // Month: custom range of 1–11 months (stored as 'YYYY-MM'). Starts empty.
+  const [monthRange,setMonthRange]=useState(null);
 
   // Year: single year (unchanged).
   const [year,setYear]=useState(String(thisYear));
@@ -35,8 +35,8 @@ export default function SummaryReportsPage(){
   const lastMonthYM=(()=>{const d=toDate(today.slice(0,8)+'01');d.setUTCMonth(d.getUTCMonth()-1);return toText(d).slice(0,7);})();
 
   // ── Validation ───────────────────────────────────────────────────
-  const weekValid=!!(weekRange.start && weekRange.end && weekRange.end<=today);
-  const monthValid=!!(monthRange.start && monthRange.end && monthRange.end<=today.slice(0,7));
+  const weekValid=!!(weekRange?.start && weekRange?.end && weekRange.end<=today);
+  const monthValid=!!(monthRange?.start && monthRange?.end && monthRange.end<=today.slice(0,7));
   const valid=type==='week'?weekValid:type==='month'?monthValid:true;
 
   // ── API params ───────────────────────────────────────────────────
@@ -46,7 +46,7 @@ export default function SummaryReportsPage(){
                      {period:'year',  date:`${year}-01-01`};
 
   // ── Period description ───────────────────────────────────────────
-  const description=!valid ? 'Choose a period that has already started.'
+  const description=!valid ? 'Choose a period.'
     : type==='week'
       ? weekRange.start===weekRange.end
         ? dayLabel.format(toDate(weekRange.start))
