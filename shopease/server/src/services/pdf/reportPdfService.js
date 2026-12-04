@@ -26,18 +26,54 @@ const day=text=>new Date(text+'T00:00:00Z');
 const text=date=>date.toISOString().slice(0,10);
 const addDays=(value,n)=>text(new Date(day(value).getTime()+n*86400000));
 const addMonths=(value,n)=>{const d=day(value);return text(new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+n,1)));};
-// period: week | month | year; date: any day inside it (YYYY-MM-DD). Half-open [start, end).
+// period: week | month | year.
+// Week:  start=YYYY-MM-DD & end=YYYY-MM-DD  (1–7 days).  Legacy: date=YYYY-MM-DD (auto Mon–Sun).
+// Month: start=YYYY-MM    & end=YYYY-MM     (1–11 months).  Legacy: date=YYYY-MM-DD (single month).
+// Year:  date=YYYY-MM-DD  (single year).
+// All ranges are half-open [start, end) in UTC.
 function summaryPeriod(query={},now=Date.now()){
-  if(Object.keys(query).some(key=>!['period','date'].includes(key))) throw new FilterError('Unexpected summary option.');
-  const {period,date}=query;
+  if(Object.keys(query).some(key=>!['period','date','start','end'].includes(key))) throw new FilterError('Unexpected summary option.');
+  const {period,date,start:qs,end:qe}=query;
   if(!['week','month','year'].includes(period)) throw new FilterError('Choose a weekly, monthly or yearly summary.');
-  if(typeof date!=='string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) || text(day(date))!==date || date<'2000-01-01') throw new FilterError('Choose a valid date (YYYY-MM-DD).');
   const today=manilaNow(0,now).slice(0,10);
   let start,end,label,granularity;
-  if(period==='week'){start=addDays(date,-((day(date).getUTCDay()+6)%7));end=addDays(start,7);granularity='day';
-    const last=addDays(end,-1);label=`Week of ${formatDate(start)} to ${formatDate(last)}`;}
-  else if(period==='month'){start=date.slice(0,8)+'01';end=addMonths(start,1);granularity='week';label=`${monthNames[Number(date.slice(5,7))-1]} ${date.slice(0,4)}`;}
-  else {start=date.slice(0,5)+'01-01';end=addMonths(start,12);granularity='month';label=`Year ${date.slice(0,4)}`;}
+  if(period==='week'){
+    if(qs&&qe){
+      // Custom day range.
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(qs)||text(day(qs))!==qs||qs<'2000-01-01') throw new FilterError('Choose a valid start date (YYYY-MM-DD).');
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(qe)||text(day(qe))!==qe||qe<'2000-01-01') throw new FilterError('Choose a valid end date (YYYY-MM-DD).');
+      if(qs>qe) throw new FilterError('Start date must be on or before end date.');
+      const span=Math.round((day(qe).getTime()-day(qs).getTime())/86400000);
+      if(span>6) throw new FilterError('Weekly range cannot exceed 7 days.');
+      start=qs;end=addDays(qe,1);granularity='day';
+      label=qs===qe?`${formatDate(qs)}`:`${formatDate(qs)} to ${formatDate(qe)}`;
+    } else {
+      // Legacy: single date → full Mon–Sun week.
+      if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||text(day(date))!==date||date<'2000-01-01') throw new FilterError('Choose a valid date (YYYY-MM-DD).');
+      start=addDays(date,-((day(date).getUTCDay()+6)%7));end=addDays(start,7);granularity='day';
+      label=`Week of ${formatDate(start)} to ${formatDate(addDays(end,-1))}`;
+    }
+  } else if(period==='month'){
+    if(qs&&qe){
+      // Custom month range.
+      if(!/^\d{4}-\d{2}$/.test(qs)) throw new FilterError('Choose a valid start month (YYYY-MM).');
+      if(!/^\d{4}-\d{2}$/.test(qe)) throw new FilterError('Choose a valid end month (YYYY-MM).');
+      if(qs>qe) throw new FilterError('Start month must be on or before end month.');
+      const monthSpan=(Number(qe.slice(0,4))-Number(qs.slice(0,4)))*12+(Number(qe.slice(5,7))-Number(qs.slice(5,7)));
+      if(monthSpan>10) throw new FilterError('Monthly range cannot exceed 11 months.');
+      start=qs+'-01';end=addMonths(qe+'-01',1);
+      granularity=monthSpan<=2?'week':'month';
+      label=qs===qe?`${monthNames[Number(qs.slice(5,7))-1]} ${qs.slice(0,4)}`:`${monthNames[Number(qs.slice(5,7))-1]} ${qs.slice(0,4)} to ${monthNames[Number(qe.slice(5,7))-1]} ${qe.slice(0,4)}`;
+    } else {
+      // Legacy: single date → full calendar month.
+      if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||text(day(date))!==date||date<'2000-01-01') throw new FilterError('Choose a valid date (YYYY-MM-DD).');
+      start=date.slice(0,8)+'01';end=addMonths(start,1);granularity='week';
+      label=`${monthNames[Number(date.slice(5,7))-1]} ${date.slice(0,4)}`;
+    }
+  } else {
+    if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||text(day(date))!==date||date<'2000-01-01') throw new FilterError('Choose a valid date (YYYY-MM-DD).');
+    start=date.slice(0,5)+'01-01';end=addMonths(start,12);granularity='month';label=`Year ${date.slice(0,4)}`;
+  }
   if(start>today) throw new FilterError('This period has not started yet.');
   return {period,start,end,last:addDays(end,-1),label,granularity,inProgress:end>today};
 }
@@ -140,7 +176,7 @@ function reportPdfService(db){
       const [reports]=await db.execute(`SELECT * FROM (SELECT r.reference_no, ${submittedAtSql('r')} AS submitted_at, c.name AS category, a.name AS area, r.status FROM incident_reports r LEFT JOIN incident_categories c ON c.id = r.category_id LEFT JOIN report_areas a ON a.id = r.area_id WHERE ${eligible}) x WHERE x.submitted_at >= ? AND x.submitted_at < ? ORDER BY x.submitted_at, x.reference_no`,[start,end]);
       const [blotters]=await db.execute('SELECT b.blotter_no, b.created_at, b.incident_date, c.name AS category, b.report_id, b.archived_at FROM blotter_records b LEFT JOIN incident_categories c ON c.id = b.category_id WHERE b.created_at >= ? AND b.created_at < ? ORDER BY b.created_at, b.id',[start,end]);
       const prepared=await personName(db,user.id);
-      const kind={week:'Weekly',month:'Monthly',year:'Yearly'}[p.period];
+      const kind={week:'Weekly',month:'Monthly',year:'Yearly'}[p.period]||'Custom';
       const doc=createDocument(`${kind} incident summary - ${p.label}`,{compress});
       header(doc,{title:`${kind.toUpperCase()} INCIDENT SUMMARY`,subtitle:`${p.label}${p.inProgress?`  (period in progress, figures as of ${formatDateTime(manilaNow(0,now))})`:''}`});
       const c=data.cohort;
